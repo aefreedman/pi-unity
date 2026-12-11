@@ -7,6 +7,8 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+## 0.17.2 - 2026-12-11
+
 ### Fixed
 
 - Use the Unity CLI manual index and the page's Markdown link instead of requesting manual Markdown by topic name.
