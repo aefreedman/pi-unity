@@ -7,6 +7,15 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+### Fixed
+
+- Use the Unity CLI manual index and the page's Markdown link instead of requesting manual Markdown by topic name.
+
+### Changed
+
+- Find API pages and check offline coverage with Unity CLI. Reserve supplemental docsets for plugins and other gaps in Unity's documentation.
+- Validate against Pi 1.10.0.
+
 ## 0.17.1 - 2026-11-23
 
 ### Fixed

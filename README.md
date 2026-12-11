@@ -31,7 +31,7 @@ Update project agent instructions or scripts that refer to removed Pi tools or s
 - [Unity CLI and Pipeline Workflows](skills/unity-pipeline-workflows/SKILL.md): targeting, lifecycle, compilation, testing, and shared-copy coordination.
 - [Unity Debugging](skills/unity-debugging/SKILL.md): diagnose activation, prerequisites and observable behavior before diving into internals.
 - [Interactive Play Mode Authoring](skills/unity-interactive-playmode-authoring/SKILL.md): distinguish temporary live tuning from durable source or asset changes.
-- [Consulting Unity Documentation](skills/consulting-unity-documentation/SKILL.md): use Unity's official versioned docs and agent indexes first. `pi-unity-docs` is optional for supplemental docsets or explicit offline lookup.
+- [Consulting Unity Documentation](skills/consulting-unity-documentation/SKILL.md): use `unity docs toc` to find pages, `--content` for API Markdown, and `unity docs cache` to check offline coverage. `pi-unity-docs` is optional for plugins and other gaps in Unity's coverage.
 
 ## Optional Pi integrations
 

@@ -1,21 +1,27 @@
 ---
 name: consulting-unity-documentation
-description: Use Unity's official documentation for Engine, Editor, Scripting API, Unity CLI, Pipeline, and official package questions. Match the target project's versions and prefer official Markdown.
+description: Find version-matched Unity Editor, Scripting API, CLI, Pipeline, and package documentation with Unity CLI and official Markdown indexes. Use supplemental docsets for plugins and coverage gaps.
 ---
 
 # Consulting Unity Documentation
 
-1. For a project question, read the exact copy's `ProjectSettings/ProjectVersion.txt` and, for a package, its resolved version in `Packages/packages-lock.json` or the embedded package's `package.json`. Do not assume the latest online version matches.
-2. Use [Unity's official agent index](https://docs.unity.com/llms.txt) to find the relevant product, such as the [Editor](https://docs.unity.com/en-us/engine/llms.txt) or [Unity CLI](https://docs.unity.com/en-us/unity-cli/llms.txt). Fetch the relevant versioned Markdown page when available. Use the Markdown link advertised by the index or page rather than guessing a legacy URL transformation. Prefer matching official HTML to mismatched Markdown.
-3. Unity CLI can resolve a page without opening a browser. Use an explicit Editor version, or run from the verified project root when the lookup needs its installed package version. Use one of `--url` (locator) or `--content` (Markdown), as needed:
+For project questions, read the exact copy's `ProjectSettings/ProjectVersion.txt`. For packages, check `Packages/packages-lock.json` or the embedded package's `package.json`. Run from that project root or specify `--editor-version <editor-version>` for Editor docs. Check warnings, resolved version and Markdown frontmatter. Cite the actual page and version; label any fallback. A version line is not exact patch evidence.
 
-   ```text
-   unity --json --non-interactive docs GameObject --editor-version <editor-version> --online --url
-   unity --non-interactive docs GameObject --editor-version <editor-version> --online --content
-   unity --non-interactive docs --manual Coroutines --online --content
-   unity --non-interactive docs --package com.unity.inputsystem --online --content
-   ```
+## Look up a page without opening a browser
 
-   Check the resolved version and warnings or Markdown frontmatter. Cite the actual page and version; label any fallback, and don't treat a version-line page or an unversioned search result as exact patch evidence.
-4. For command syntax, installed `unity <command> --help` and the exact project's advertised Pipeline catalog and command help outrank rolling web docs. See [native targeting guidance](../unity-pipeline-workflows/references/native-cli-fleet.md).
-5. For addons, assets, or packages not covered by Unity's official docs, use publisher docs or a configured, explicitly scoped `pi-unity-docs` docset if available. Use existing indexed core docs for intentional offline lookup, not as a prerequisite for ordinary Unity questions. Do not configure or build a cache unless requested.
+- **Known API:** `unity --non-interactive docs GameObject --content` prints Markdown. Use `--json` with `--url` instead of `--content` for a locator; check that it resolved to a page rather than search results.
+- **Unknown API or manual topic:** filter the CLI's `path` and `url` rows locally. Do not load the entire table into context. For example, from the project root:
+
+  ```sh
+  unity --non-interactive --format tsv docs toc | rg -i -m 8 '^unityengine/gameobject\b'
+  unity --non-interactive --format tsv docs toc --manual | rg -i -m 8 'coroutine'
+  ```
+
+  Pass a matching API path to `unity --non-interactive docs unityengine/gameobject --content`. For the manual, follow the matching URL and its `rel="alternate" type="text/markdown"` link. `docs --manual` does not resolve topic names to Markdown.
+- **CLI or official package:** use `unity --non-interactive docs --cli use-unity-cli --content` or `unity --non-interactive docs --package com.unity.inputsystem --content`. For command syntax, installed help and the exact project's [live Pipeline catalog](../unity-pipeline-workflows/references/native-cli-fleet.md) outrank rolling web docs.
+
+## Missing pages and offline use
+
+- If an index fails or doesn't cover the topic, use [Unity's official agent index](https://docs.unity.com/llms.txt) and the relevant product index ([Editor](https://docs.unity.com/en-us/engine/llms.txt), [CLI](https://docs.unity.com/en-us/unity-cli/llms.txt)). Prefer matching official HTML to mismatched Markdown. Don't guess URL transformations.
+- `unity --non-interactive --json docs cache` lists cached versions, sections and page counts, not proof of complete coverage. Avoid `--online` for cached lookups. Only on request, use `unity docs cache add` for the manual or add `--api` to include the much larger Scripting API. Never clear a cache without authorization.
+- For plugins, assets or other gaps in Unity's coverage, consult the publisher's docs or an existing, explicitly scoped `pi-unity-docs` docset. Don't configure or build a supplemental index unless requested.
