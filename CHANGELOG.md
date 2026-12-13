@@ -7,7 +7,7 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
-## 0.18.0 - 2026-12-12
+## 0.18.0 - 2026-12-13
 
 ### Changed
 
