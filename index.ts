@@ -10,12 +10,10 @@ import {
 } from "./src/optional-integration-rendezvous";
 
 const ARTIFACT_PROFILE_REGISTRY_KEY_V1 = "@aefree/pi-project-artifacts/profiles/v1";
-const FILE_DISCOVERY_FILTER_REGISTRY_KEY_V1 = "@aefree/pi-file-discovery/filters/v1";
 
 type RegistrationToken = OptionalRegistrationToken;
 type ScopedRegistryV1 = OptionalIntegrationRegistryV1;
 type ArtifactProfileIntegrationV1 = Readonly<{ registry: ScopedRegistryV1; createProfile: () => Promise<Readonly<Record<string, unknown>>> }>;
-type FileDiscoveryFilterIntegrationV1 = Readonly<{ registry: ScopedRegistryV1; createFilter: () => Promise<Readonly<Record<string, unknown>>> }>;
 
 async function loadArtifactProfileIntegrationV1(pi: Pick<ExtensionAPI, "getActiveTools">): Promise<ArtifactProfileIntegrationV1 | undefined> {
   if (!isOptionalIntegrationActive(pi, "project_artifact_search")) return undefined;
@@ -23,15 +21,6 @@ async function loadArtifactProfileIntegrationV1(pi: Pick<ExtensionAPI, "getActiv
   return {
     registry: createOptionalIntegrationRegistryV1(ARTIFACT_PROFILE_REGISTRY_KEY_V1, "@aefree/pi-project-artifacts"),
     createProfile: async () => profileModule.createUnityArtifactProfileV1() as Readonly<Record<string, unknown>>,
-  };
-}
-
-async function loadFileDiscoveryFilterIntegrationV1(pi: Pick<ExtensionAPI, "getActiveTools">): Promise<FileDiscoveryFilterIntegrationV1 | undefined> {
-  if (!isOptionalIntegrationActive(pi, "discover_candidate_files")) return undefined;
-  const filterModule = await import("./src/unity-file-discovery-filter");
-  return {
-    registry: createOptionalIntegrationRegistryV1(FILE_DISCOVERY_FILTER_REGISTRY_KEY_V1, "@aefree/pi-file-discovery"),
-    createFilter: async () => filterModule.createUnityFileDiscoveryFilterV1() as Readonly<Record<string, unknown>>,
   };
 }
 
@@ -105,66 +94,41 @@ export default function registerUnity(pi: ExtensionAPI): void {
     },
   });
 
-  type ScopeRegistrations = Readonly<{
-    artifactProfile?: Readonly<{ registry: ScopedRegistryV1; token: RegistrationToken }>;
-    fileDiscoveryFilter?: Readonly<{ registry: ScopedRegistryV1; token: RegistrationToken }>;
-  }>;
-  // Lifecycle handles are session-scoped.
-  const registrations = new WeakMap<object, ScopeRegistrations>();
-  const unregisterScope = (current: ScopeRegistrations | undefined): boolean => {
-    if (current === undefined) return false;
-    return [
-      current.artifactProfile?.registry.unregister(current.artifactProfile.token) ?? false,
-      current.fileDiscoveryFilter?.registry.unregister(current.fileDiscoveryFilter.token) ?? false,
-    ].some(Boolean);
+  type Registration = Readonly<{ registry: ScopedRegistryV1; token: RegistrationToken }>;
+  const registrations = new WeakMap<object, Registration | { pending: true }>();
+  const unregisterScope = (scope: object): boolean => {
+    const current = registrations.get(scope);
+    registrations.delete(scope);
+    if (!current || "pending" in current) return false;
+    const { registry, token } = current;
+    return registry.unregister(token);
   };
 
   pi.on("session_start", async (_event, ctx) => {
     const scope = ctx.sessionManager;
-    unregisterScope(registrations.get(scope));
-    // Optional package integrations resolve independently. The Unity extension and
-    // its own tools remain usable when either consumer package is not installed.
-    const pending = Object.freeze({});
+    unregisterScope(scope);
+    const pending = { pending: true } as const;
     registrations.set(scope, pending);
-    let staged: ScopeRegistrations | undefined;
+    let active: Registration | undefined;
     try {
-      const artifactIntegration = await loadArtifactProfileIntegrationV1(pi);
+      const integration = await loadArtifactProfileIntegrationV1(pi);
+      if (!integration || registrations.get(scope) !== pending) return;
+      const profile = await integration.createProfile();
       if (registrations.get(scope) !== pending) return;
-      const fileDiscoveryIntegration = await loadFileDiscoveryFilterIntegrationV1(pi);
-      if (registrations.get(scope) !== pending) return;
-
-      // Registration is all-or-nothing: a later contract failure must not leave
-      // early optional records in the shared scope.
-      const artifactProfile = artifactIntegration === undefined ? undefined : Object.freeze({
-        registry: artifactIntegration.registry,
-        token: artifactIntegration.registry.register(scope, await artifactIntegration.createProfile()),
-      });
-      staged = Object.freeze({ ...(artifactProfile === undefined ? {} : { artifactProfile }) });
-      const fileDiscoveryFilter = fileDiscoveryIntegration === undefined ? undefined : Object.freeze({
-        registry: fileDiscoveryIntegration.registry,
-        token: fileDiscoveryIntegration.registry.register(scope, await fileDiscoveryIntegration.createFilter()),
-      });
-      staged = Object.freeze({ ...staged, ...(fileDiscoveryFilter === undefined ? {} : { fileDiscoveryFilter }) });
-      if (registrations.get(scope) !== pending) {
-        unregisterScope(staged);
-        return;
-      }
-      registrations.set(scope, staged);
-      if (artifactIntegration || fileDiscoveryIntegration) {
-        pi.events.emit("pi-unity:capabilities-changed", { scope, contractVersion: 1, action: "registered" });
-      }
+      const { registry } = integration;
+      active = { registry, token: registry.register(scope, profile) };
+      registrations.set(scope, active);
+      pi.events.emit("pi-unity:capabilities-changed", { scope, contractVersion: 1, action: "registered" });
     } catch (error) {
-      unregisterScope(staged);
-      if (registrations.get(scope) === pending) registrations.delete(scope);
+      if (active && registrations.get(scope) === active) unregisterScope(scope);
       throw error;
+    } finally {
+      if (registrations.get(scope) === pending) registrations.delete(scope);
     }
   });
   pi.on("session_shutdown", (_event, ctx) => {
     const scope = ctx.sessionManager;
-    const current = registrations.get(scope);
-    if (current === undefined) return;
-    const changed = unregisterScope(current);
-    registrations.delete(scope);
+    const changed = unregisterScope(scope);
     if (changed) pi.events.emit("pi-unity:capabilities-changed", { scope, contractVersion: 1, action: "unregistered" });
   });
 }

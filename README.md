@@ -35,7 +35,7 @@ Update project agent instructions or scripts that refer to removed Pi tools or s
 
 ## Optional Pi integrations
 
-With `pi-file-discovery`, broad searches exclude Unity-generated directories; explicitly targeted generated directories remain searchable. With `pi-project-artifacts`, Unity fields such as Editor version, package list and render pipeline are available for indexing and validation of solution and memory artifacts. These integrations register per session; neither is required for project discovery.
+With `pi-project-artifacts`, Unity fields such as Editor version, package list and render pipeline are available for indexing and validation of solution and memory artifacts. This optional integration registers per session and is not required for project discovery.
 
 ## Development
 
