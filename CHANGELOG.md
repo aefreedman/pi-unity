@@ -7,6 +7,8 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-12
+
 ### Changed
 
 - Removed the optional `pi-file-discovery` filter. Existing installations of that package no longer receive automatic Unity generated-directory exclusions. For source searches, scope to `Assets` or `Packages`.

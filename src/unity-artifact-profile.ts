@@ -12,7 +12,7 @@ export const UNITY_RENDER_PIPELINES = ["builtin", "urp", "hdrp", "custom", "agno
 
 const OWNER = Object.freeze({
   packageName: "@aefree/pi-unity",
-  packageVersion: "0.17.2",
+  packageVersion: "0.18.0",
   packageRoot: path.resolve(fileURLToPath(new URL("..", import.meta.url))),
   registeredBy: "index.ts",
 });
