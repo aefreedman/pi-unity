@@ -7,6 +7,11 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+### Changed
+
+- Updated native workflows for Unity CLI 1.4.0: guarded close, dialog and timeout handling, exact-copy targeting, and Pipeline operation waits with polling for older Editors.
+- Documented project-local Pipeline skill writes and opt-out, installation-free `create-ui` lookup, and Markdown documentation links.
+
 ## 0.18.0 - 2026-12-13
 
 ### Changed

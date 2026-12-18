@@ -8,7 +8,7 @@ Use Unity's own CLI and Pipeline from Pi. Agents get a read-only project finder;
 pi install npm:@aefree/pi-unity
 ```
 
-Install [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli) separately. `/unity-open` requires `unity` on PATH. Otherwise, invoke the CLI by its absolute executable path in the shell. The native guidance targets Unity CLI and `com.unity.pipeline` 1.0.1. Use installed help and the exact Editor's advertised commands rather than assuming every project runs the same Pipeline version.
+Install [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli) separately. `/unity-open` requires `unity` on PATH. Otherwise, invoke the CLI by its absolute executable path in the shell. The native guidance targets Unity CLI 1.4.0. `unity command --wait` needs `com.unity.pipeline` 1.2.0-pre.1 or newer to track work; otherwise poll the operation's status. Use installed help and the exact Editor's advertised commands rather than assuming every project runs the same Pipeline version.
 
 ## Open the Editor from Pi
 
@@ -20,7 +20,9 @@ To narrow the search or reach another workspace, supply a directory: `/unity-ope
 
 `unity_find_projects` searches from the current directory or a supplied existing directory. It returns the nearest containing Unity project if found; otherwise it searches nearby descendants, excluding common generated directories and directory links and stopping at project roots. A candidate has a `ProjectVersion.txt` file plus an `Assets` directory or package manifest. Results contain canonical absolute roots, not a persistent selection or running Editor status. Descendant discovery is bounded to depth 4, 400 directories, 4,096 entries, and 20 candidates. A truncated or incomplete search cannot establish uniqueness. If a closer ancestor cannot be checked, the finder does not infer that an outer copy is the intended project. Skip discovery if the exact root is already known.
 
-Use native `unity open <root>`, `unity status --project-path <root>`, and `unity close <root>` for Editor lifecycle. Requested close exits without saving; the user owns the save decision. When multiple agents share a copy, designate one operator through actual operation completion and evidence capture.
+Use native `unity open <root>`, `unity status --project-path <root>`, and `unity close <root>` for Editor lifecycle. CLI 1.4.0 refuses to close with unsaved scenes or Prefab Stage edits, or if it cannot check. On CLI 1.0.1 plain close discards changes; use `--if-saved` for a guarded close. Leave save or discard decisions to the user. When multiple agents share a copy, designate one operator through actual operation completion and evidence capture.
+
+On CLI 1.4.0, `unity pipeline install` and `unity pipeline upgrade` also write the `unity-pipeline` skill into project-local agent folders by default. Pass `--no-skill` for package-only changes. Use `unity skill show` for lookup without installation.
 
 ## Upgrade from the wrapper-based package
 

@@ -16,14 +16,22 @@ If asked for a Unity-owned Agent Skill, or a specialized Unity task needs upstre
 ```text
 unity --non-interactive status --project-path "<root>" --format json
 unity --non-interactive open "<root>" --until-ready
-unity --non-interactive close "<root>"
+unity --non-interactive close "<root>" --if-saved
 ```
 
-Use `--until-ready` when command readiness matters; otherwise plain `open` is sufficient to launch. No connected instance is not proof no OS process owns the project. Use plain native `close` when requested: it exits without saving. The user owns the save decision; do not automatically save, check dirty assets, or add `--if-saved`. Do not close or force-kill an Editor to recover from unrelated work. Do not clear locks, auto-dismiss dialogs, or upgrade a project to get past a refusal.
+Choose only the requested action. Plain `open` launches; `open --wait` waits for **exit**. For an existing Editor use `unity status --project-path "<root>" --until-ready` or `unity wait ready --project-path "<root>"` to wait through a reload. Readiness is not an operation result. No connection does not rule out a running process.
+
+Close only on request. CLI 1.4.0 defaults to `--if-saved`: unsaved scenes or Prefab Stage edits leave the Editor open (exit 6); an unverifiable check also refuses. CLI 1.0.1 plain close discards work, so keep the explicit guard. Report refusals. Require separate user authorization for `--save` (scenes), `--discard`, or `--force` (implies discard and can kill the process). Never clear locks or upgrade to bypass a refusal.
+
+Check the process exit and diagnostics. On 18 (awaiting input), report the dialog or prompt (see status `blockedBy`) and let the user resolve it, even if streamed JSON says timeout. On 17 (busy), 10 (readiness timeout) or 14 (timeout), inspect the same copy and outstanding work before retrying; don't replay a mutation blindly.
 
 ## Work in a running Editor
 
+For an authorized `unity pipeline install` or `unity pipeline upgrade`, pass `--project-path "<root>"`. CLI 1.4.0 also installs or updates the `unity-pipeline` skill in project-local agent folders. Use `--no-skill` unless that write was requested; `--install-global-skill` redirects it to the home folder, not an opt-out.
+
 Use `unity pipeline editors` to check installed and reachable instances; a manifest declaration is not a live connection. Narrow the exact copy's `unity command --project-path "<root>"` listing using the installed help and inspect the advertised command's `--help` before use. Prefer purpose-built reads to arbitrary C# when the native result fits. `script eval` is code execution on the Editor thread; its returned value is data, not a success envelope. `script run` hotpatches only when explicitly selected; do not substitute hotpatch for ephemeral execution. A timeout may stop waiting without stopping work.
+
+On CLI 1.4.0 with Pipeline **1.2.0-pre.1 or newer**, `unity command --project-path "<root>" <command> --wait` can follow work through reload to final status. For a returned operation handle, pipe its JSON to `unity wait operation --project-path "<root>"`. Verify the terminal result. Older Pipeline warns and returns immediately with `--wait`; if support or completion is uncertain, poll the advertised operation-specific status with a bounded timeout (tests below).
 
 Use native `unity recompile --project-path "<root>"` and read its terminal diagnostics. Unity owns Script Changes While Playing; don't stop Play Mode preemptively merely to compile. If the user is actively using Play Mode, account for the impact of compilation and domain reload.
 
@@ -31,7 +39,7 @@ Use native `unity recompile --project-path "<root>"` and read its terminal diagn
 
 Read the project's test scope and graphics requirements. Preserve the requested platform and selection; do not silently broaden a filter or run a skipped platform. Choose reachable connected testing for an open copy, or deliberately use `unity test` on a closed copy for isolation/CI or native XML reports. Do not automatically close or open a second Editor to switch routes.
 
-- **Connected, Pipeline 1.0.1:** inspect native `test run` and `test status` help. EditMode supports synchronous execution; PlayMode and `all` need `--async-tests` because entering Play Mode can reload the domain. Check shared status before starting: a second run can cancel the first. An earlier terminal failure is not an active run. A successful async start can return no result (including JSON `null`); that is not a verdict. Poll formatted `test status` through terminal evidence and capture it before handing off or starting another run. For example, after checking that the target Editor advertises these flags:
+- **Connected polling fallback (Pipeline 1.0.1):** inspect native `test run` and `test status` help. EditMode supports synchronous execution; PlayMode and `all` need `--async-tests` because entering Play Mode can reload the domain. Check shared status before starting: a second run can cancel the first. An earlier terminal failure is not an active run. A successful async start can return no result (including JSON `null`); that is not a verdict. Poll formatted `test status` through terminal evidence and capture it before handing off or starting another run. For example, after checking that the target Editor advertises these flags:
 
   ```text
   unity --non-interactive --format json command --project-path "<root>" test run --mode playmode --filter "<test-name>" --filter-type TestName --async-tests true
