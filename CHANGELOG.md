@@ -7,7 +7,11 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+## 0.18.2 - 2026-12-19
+
 ### Changed
+
+- Open the intended project and reconnect after transient stalls without an extra permission request when the task requires a live Editor.
 
 - Allow one automatic restart during requested live Editor work, including forced closure of a confirmed frozen Editor when save state is unverifiable. Report possible loss of unsaved work and live state.
 
