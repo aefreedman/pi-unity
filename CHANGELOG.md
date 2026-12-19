@@ -7,6 +7,10 @@ and this project follows semantic versioning for public package releases.
 
 ## Unreleased
 
+### Changed
+
+- Treat opening a closed project and reconnecting after a transient stall as part of requested live Editor work. Preserve status-only checks and existing Play Mode sessions.
+
 ## 0.18.1 - 2026-12-18
 
 ### Changed

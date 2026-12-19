@@ -1,6 +1,6 @@
 ---
 name: unity-pipeline-workflows
-description: Use native Unity CLI and the live Pipeline catalog to find, open, inspect, close, compile, or test an exact Unity project copy, or look up Unity Agent Skills on demand. Use for Unity Editor automation, isolated tests, and coordination across workspaces or agents sharing an Editor.
+description: Use native Unity CLI and the live Pipeline catalog to find, open, inspect, close, compile, or test an exact Unity project copy, or look up Unity Agent Skills on demand. Use for Unity Editor automation, a closed, stalled or unreachable Editor, isolated tests, and coordination across workspaces or agents sharing an Editor.
 ---
 
 # Unity CLI and Pipeline Workflows
@@ -13,15 +13,16 @@ If asked for a Unity-owned Agent Skill, or a specialized Unity task needs upstre
 
 ## Routine Editor lifecycle
 
-```text
-unity --non-interactive status --project-path "<root>" --format json
-unity --non-interactive open "<root>" --until-ready
-unity --non-interactive close "<root>" --if-saved
-```
+**If the requested work needs a live Editor, get it ready and continue without asking permission to open, wait or reconnect.** This includes live inspection, compilation and connected tests. Respect explicit constraints. Don't launch for a status-only question, offline work or an isolated test run. Only the designated operator launches on a shared copy.
 
-Choose only the requested action. Plain `open` launches; `open --wait` waits for **exit**. For an existing Editor use `unity status --project-path "<root>" --until-ready` or `unity wait ready --project-path "<root>"` to wait through a reload. Readiness is not an operation result. No connection does not rule out a running process.
+1. Check `unity --non-interactive status --project-path "<root>" --format json`. If missing or unreachable (including exit 12), match the root against `unity pipeline editors --json` and, as needed, local process paths/arguments and recent Editor logs. A missing connection alone doesn't prove the project is closed. Check for a wrong instance pin, Safe Mode, sandbox restrictions or a pending import.
+2. **Closed:** run `unity --non-interactive open "<root>" --until-ready --timeout 300` once, verify readiness for that root and resume the task. Don't send the user to `/unity-open`. Plain `open` only launches; `open --wait` waits for exit.
+3. **Running but stalled, busy or reloading:** reuse that process. Run `unity --non-interactive status --project-path "<root>" --until-ready --timeout 60`. On timeout, check the same process, recent log progress, diagnostics and any outstanding operation. Extend the wait for a progressing import; if the process exited, reassess before opening. Don't loop, start a duplicate, or assume a timeout means a dialog.
+4. **Reconnected:** verify root and instance, retry interrupted reads and continue. For a dropped or timed-out write or test start, inspect its result first. Readiness isn't completion. Retry only if it didn't take effect and isn't still running. Never substitute a fresh Editor for a live Play Mode session.
 
-Close only on request. CLI 1.4.0 defaults to `--if-saved`: unsaved scenes or Prefab Stage edits leave the Editor open (exit 6); an unverifiable check also refuses. CLI 1.0.1 plain close discards work, so keep the explicit guard. Report refusals. Require separate user authorization for `--save` (scenes), `--discard`, or `--force` (implies discard and can kill the process). Never clear locks or upgrade to bypass a refusal.
+Report recovery briefly with the result. If still blocked, give the evidence and the specific intervention needed, not “may I troubleshoot?” Ask only for a real decision or action you can't safely take, such as selecting between copies, changing packages, or restarting an unresponsive Editor. Continue independent work where possible.
+
+Close only on request: `unity --non-interactive close "<root>" --if-saved`. CLI 1.4.0 defaults to `--if-saved`: unsaved scenes or Prefab Stage edits leave the Editor open (exit 6); an unverifiable check also refuses. CLI 1.0.1 plain close discards work, so keep the explicit guard. Report refusals. Require separate user authorization for `--save` (scenes), `--discard`, or `--force` (implies discard and can kill the process). Never clear locks or upgrade to bypass a refusal.
 
 Check the process exit and diagnostics. On 18 (awaiting input), report the dialog or prompt (see status `blockedBy`) and let the user resolve it, even if streamed JSON says timeout. On 17 (busy), 10 (readiness timeout) or 14 (timeout), inspect the same copy and outstanding work before retrying; don't replay a mutation blindly.
 

@@ -16,7 +16,7 @@ Read [native targeting and fleet guidance](../unity-pipeline-workflows/reference
 1. Resolve the exact absolute Unity project path; pass its explicit selector on each native call, never route by display name or inherited context alone.
 2. Inspect native status and the exact copy's advertised catalog; require a matching Editor process, reachable Pipeline and the commands needed for the intended operation.
 3. Inspect the advertised `editor status` (or its existing flat name) and require Play Mode to be active for a live-runtime experiment. If Play Mode is not active, do not enter it unless the user explicitly requested that lifecycle change.
-4. Revalidate exact project path and Editor/Pipeline process identity before each mutation. Stop on unknown, stale, unreachable, or changed identity.
+4. Revalidate exact project path and Editor/Pipeline process identity before each mutation. Pause mutations on unknown, stale, unreachable, or changed identity. For a disconnect, use [bounded readiness checks](../unity-pipeline-workflows/SKILL.md#routine-editor-lifecycle) without launching or restarting. Resume only after confirming the same live session, target and prior effects.
 5. Establish the target object, requested temporary effect, and expected observation before mutation. Do not explore by changing unrelated live objects.
 
 ## Choose the Smallest Interaction Surface
@@ -83,7 +83,7 @@ A request to persist authorizes the durable source/asset edit, but lifecycle cha
 Stop and report uncertainty instead of changing routes when:
 
 - the exact-copy identity changes or cannot be revalidated;
-- Pipeline disconnects outside an expected, separately authorized compile/reload transition;
+- Pipeline remains unreachable after bounded checks or live session continuity is uncertain;
 - the target is ambiguous or disappears;
 - the required operation has no typed command and cannot be expressed as one bounded target-specific eval;
 - eval fails, returns malformed output, or leaves effects uncertain;
