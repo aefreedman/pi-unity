@@ -9,7 +9,7 @@ and this project follows semantic versioning for public package releases.
 
 ### Changed
 
-- Treat opening a closed project, reconnecting and one guarded restart for a persistent stall as part of requested live Editor work. Preserve status-only checks and existing Play Mode sessions.
+- Allow one automatic restart during requested live Editor work, including forced closure of a confirmed frozen Editor when save state is unverifiable. Report possible loss of unsaved work and live state.
 
 ## 0.18.1 - 2026-12-18
 
